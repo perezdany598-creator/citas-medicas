@@ -5,11 +5,12 @@ import session from 'express-session';
 import './config/database';
 import authRoutes from './routes/auth.routes';
 import citaRoutes from './routes/cita.routes';
+import path from 'path';
 
 const app = express();
 
 // 1. Protecciones de cabeceras HTTP con Helmet
-app.use(helmet());
+app.use(helmet({ contentSecurityPolicy: false }));
 
 // 2. Timeout de 5 segundos de espera
 app.use((req: Request, res: Response, next: NextFunction) => {
@@ -26,16 +27,18 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 // 3. CORS: aceptar tráfico únicamente desde localhost (con credenciales para sesiones)
 const corsOptions: cors.CorsOptions = {
   origin: (origin, callback) => {
-    const soloLocalhost = /^https?:\/\/localhost(:\d+)?$/;
-    if (origin && soloLocalhost.test(origin)) {
+    const permitido = !origin || /^https?:\/\/(localhost(:\d+)?|.+\.onrender\.com)$/.test(origin);
+    if (permitido) {
       callback(null, true);
     } else {
-      callback(new Error('Acceso denegado por política CORS: Solo se acepta tráfico desde localhost.'));
+      callback(new Error('Acceso denegado por política CORS.'));
     }
   },
   credentials: true,
 };
 app.use(cors(corsOptions));
+
+app.use(express.static(path.join(__dirname, '../../frontend')));
 
 // 4. Límite de tamaño de payload JSON (buena práctica contra DoS)
 app.use(express.json({ limit: '10kb' }));
@@ -86,10 +89,14 @@ app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
   res.status(500).json({ error: 'Error interno del servidor.' });
 });
 
+const PORT = Number(process.env.PORT) || 3000;
+
 if (require.main === module) {
-  app.listen(3000, () => {
-    console.log('Servidor TypeScript + Zod + Helmet + SQLite activo en http://localhost:3000');
+  app.listen(PORT, () => {
+    console.log(`Servidor activo en el puerto ${PORT}`);
   });
 }
+
+
 
 export default app;
