@@ -1,0 +1,36 @@
+name: CI - Pruebas Automáticas Citas Médicas
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  build-and-test:
+    name: Compilar y ejecutar pruebas unitarias
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: 1. Descargar código del repositorio
+        uses: actions/checkout@v4
+
+      - name: 2. Configurar Node.js 22.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.x"
+          cache: "npm"
+          cache-dependency-path: backend/package-lock.json
+
+      - name: 3. Instalar dependencias del backend
+        run: npm ci
+
+      - name: 4. Compilar código TypeScript
+        run: npx tsc
+
+      - name: 5. Ejecutar pruebas unitarias con Jest
+        run: npm test

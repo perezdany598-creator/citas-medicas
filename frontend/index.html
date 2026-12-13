@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clínica Médica Integral | Acceso Seguro</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #eef2f6;
+      color: #1e293b;
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      background-color: #0f4c81;
+      color: #ffffff;
+      padding: 16px 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    }
+    header h1 { margin: 0; font-size: 1.35rem; }
+    header p { margin: 3px 0 0; font-size: 0.85rem; opacity: 0.85; }
+    .user-bar { display: none; align-items: center; gap: 12px; font-size: 0.9rem; }
+    .btn-logout {
+      background: #dc2626;
+      color: white;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .container { max-width: 880px; margin: 28px auto; padding: 0 16px; }
+    .card {
+      background: #ffffff;
+      padding: 24px;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+      margin-bottom: 22px;
+    }
+    .card h2 {
+      margin-top: 0;
+      font-size: 1.15rem;
+      color: #0f4c81;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 10px;
+    }
+    .auth-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .full-width { grid-column: 1 / -1; }
+    label { display: block; font-size: 0.86rem; font-weight: 600; margin: 10px 0 5px; color: #334155; }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 0.94rem;
+      font-family: inherit;
+      background-color: #f8fafc;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #0f4c81;
+      background-color: #ffffff;
+    }
+    .btn-submit {
+      background-color: #0f4c81;
+      color: #ffffff;
+      border: none;
+      padding: 11px 20px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-top: 14px;
+    }
+    .btn-submit:hover { background-color: #0a365c; }
+    .btn-del {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+      padding: 4px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    #alerta {
+      padding: 12px 16px;
+      border-radius: 6px;
+      margin-bottom: 18px;
+      display: none;
+      font-size: 0.92rem;
+      font-weight: 500;
+    }
+    .ok { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .err { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.88rem; }
+    th, td { padding: 10px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+    th { background-color: #f1f5f9; color: #334155; }
+    .empty-msg { text-align: center; color: #64748b; padding: 16px; }
+    #panel-citas { display: none; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div>
+      <h1>Clínica Médica Integral</h1>
+      <p>Sistema de Agendamiento Protegido (TS + Zod + JWT + Sesión + SQLite)</p>
+    </div>
+    <div class="user-bar" id="user-bar">
+      <span id="user-info"></span>
+      <button class="btn-logout" onclick="cerrarSesion()">Cerrar Sesión</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div id="alerta"></div>
+
+    <!-- SECCIÓN DE AUTENTICACIÓN -->
+    <div class="card" id="panel-auth">
+      <div class="auth-grid">
+        <div>
+          <h2>Iniciar Sesión</h2>
+          <form id="form-login" novalidate>
+            <label for="login-correo">Correo electrónico</label>
+            <input type="email" id="login-correo" required>
+
+            <label for="login-password">Contraseña</label>
+            <input type="password" id="login-password" required>
+
+            <button type="submit" class="btn-submit">Entrar al Sistema</button>
+          </form>
+        </div>
+
+        <div>
+          <h2>Crear Cuenta</h2>
+          <form id="form-registro" novalidate>
+            <label for="reg-nombre">Nombre completo</label>
+            <input type="text" id="reg-nombre" required>
+
+            <label for="reg-correo">Correo electrónico</label>
+            <input type="email" id="reg-correo" required>
+
+            <label for="reg-password">Contraseña (mín. 8 caracteres, letras y números)</label>
+            <input type="password" id="reg-password" required>
+
+            <button type="submit" class="btn-submit">Registrar Usuario</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECCIÓN PROTEGIDA DE CITAS MÉDICAS -->
+    <div id="panel-citas">
+      <div class="card">
+        <h2>Nueva Cita Médica</h2>
+        <form id="form-cita" novalidate>
+          <div class="grid">
+            <div>
+              <label for="paciente">Nombre completo del paciente</label>
+              <input type="text" id="paciente" required>
+            </div>
+            <div>
+              <label for="correo">Correo electrónico</label>
+              <input type="email" id="correo" required>
+            </div>
+            <div>
+              <label for="telefono">Teléfono de contacto (10 dígitos)</label>
+              <input type="tel" id="telefono" maxlength="10" required>
+            </div>
+            <div>
+              <label for="especialidad">Especialidad médica</label>
+              <select id="especialidad" required>
+                <option value="">Seleccione una especialidad</option>
+                <option value="Medicina General">Medicina General</option>
+                <option value="Cardiología">Cardiología</option>
+                <option value="Dermatología">Dermatología</option>
+                <option value="Ginecología">Ginecología</option>
+                <option value="Pediatría">Pediatría</option>
+                <option value="Odontología">Odontología</option>
+              </select>
+            </div>
+            <div>
+              <label for="fecha">Fecha de consulta</label>
+              <input type="date" id="fecha" required>
+            </div>
+            <div>
+              <label for="hora">Horario disponible</label>
+              <select id="hora" required>
+                <option value="">Seleccione un horario</option>
+                <option value="09:00">09:00 AM</option>
+                <option value="10:00">10:00 AM</option>
+                <option value="11:00">11:00 AM</option>
+                <option value="12:00">12:00 PM</option>
+                <option value="16:00">04:00 PM</option>
+                <option value="17:00">05:00 PM</option>
+              </select>
+            </div>
+            <div class="full-width">
+              <label for="motivo">Motivo de consulta</label>
+              <textarea id="motivo" rows="2" required></textarea>
+            </div>
+          </div>
+          <button type="submit" class="btn-submit">Confirmar Cita</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Citas Guardadas en SQLite</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Folio</th>
+              <th>Paciente</th>
+              <th>Especialidad</th>
+              <th>Fecha y Hora</th>
+              <th>Contacto</th>
+              <th>Motivo</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-citas">
+            <tr><td colspan="7" class="empty-msg">No hay citas registradas.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'http://localhost:3000/api';
+    const alerta = document.getElementById('alerta');
+    let jwtToken = localStorage.getItem('jwt_clinica') || '';
+
+    function mostrarMensaje(texto, esError = false) {
+      alerta.style.display = 'block';
+      alerta.className = esError ? 'err' : 'ok';
+      alerta.textContent = texto;
+    }
+
+    function actualizarVista(usuario = null) {
+      if (usuario && jwtToken) {
+        document.getElementById('panel-auth').style.display = 'none';
+        document.getElementById('panel-citas').style.display = 'block';
+        document.getElementById('user-bar').style.display = 'flex';
+        document.getElementById('user-info').textContent = `Sesión activa: ${usuario.nombre}`;
+        cargarCitas();
+      } else {
+        document.getElementById('panel-auth').style.display = 'block';
+        document.getElementById('panel-citas').style.display = 'none';
+        document.getElementById('user-bar').style.display = 'none';
+      }
+    }
+
+    // Registro de usuario
+    document.getElementById('form-registro').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const datos = {
+        nombre: document.getElementById('reg-nombre').value.trim(),
+        correo: document.getElementById('reg-correo').value.trim(),
+        password: document.getElementById('reg-password').value,
+      };
+
+      try {
+        const res = await fetch(`${API_URL}/auth/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify(datos),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          mostrarMensaje(data.errores ? data.errores[0].mensaje : data.error, true);
+          return;
+        }
+        mostrarMensaje('Cuenta creada en SQLite. Ahora inicia sesión.', false);
+        document.getElementById('form-registro').reset();
+      } catch {
+        mostrarMensaje('Error de conexión con el servidor.', true);
+      }
+    });
+
+    // Inicio de sesión (recibe JWT y guarda cookie de Sesión)
+    document.getElementById('form-login').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const datos = {
+        correo: document.getElementById('login-correo').value.trim(),
+        password: document.getElementById('login-password').value,
+      };
+
+      try {
+        const res = await fetch(`${API_URL}/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify(datos),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          mostrarMensaje(data.errores ? data.errores[0].mensaje : data.error, true);
+          return;
+        }
+        jwtToken = data.token;
+        localStorage.setItem('jwt_clinica', jwtToken);
+        mostrarMensaje(data.mensaje, false);
+        actualizarVista(data.usuario);
+      } catch {
+        mostrarMensaje('Error de conexión con el servidor.', true);
+      }
+    });
+
+    async function cerrarSesion() {
+      try {
+        await fetch(`${API_URL}/auth/logout`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${jwtToken}` },
+          credentials: 'include',
+        });
+      } finally {
+        jwtToken = '';
+        localStorage.removeItem('jwt_clinica');
+        mostrarMensaje('Sesión cerrada correctamente.', false);
+        actualizarVista(null);
+      }
+    }
+
+    function filtrarEntradaFrontend(datos) {
+      if (!/^[a-zA-ZÁÉÍÓÚáéíóúÑñ\s]{3,60}$/.test(datos.paciente)) {
+        return 'Validación Frontend: El nombre solo permite letras (3 a 60 caracteres).';
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(datos.correo)) {
+        return 'Validación Frontend: Ingresa un correo electrónico válido.';
+      }
+      if (!/^\d{10}$/.test(datos.telefono)) {
+        return 'Validación Frontend: El teléfono debe tener 10 dígitos numéricos.';
+      }
+      if (!datos.especialidad || !datos.fecha || !datos.hora) {
+        return 'Validación Frontend: Completa especialidad, fecha y horario.';
+      }
+      if (!/^[a-zA-Z0-9ÁÉÍÓÚáéíóúÑñ\s.,:()-]{5,200}$/.test(datos.motivo)) {
+        return 'Validación Frontend: El motivo contiene caracteres prohibidos o es muy corto.';
+      }
+      return null;
+    }
+
+    document.getElementById('form-cita').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const datos = {
+        paciente: document.getElementById('paciente').value.trim(),
+        correo: document.getElementById('correo').value.trim(),
+        telefono: document.getElementById('telefono').value.trim(),
+        especialidad: document.getElementById('especialidad').value,
+        fecha: document.getElementById('fecha').value,
+        hora: document.getElementById('hora').value,
+        motivo: document.getElementById('motivo').value.trim(),
+      };
+
+      const errorFront = filtrarEntradaFrontend(datos);
+      if (errorFront) {
+        mostrarMensaje(errorFront, true);
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_URL}/citas`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${jwtToken}`,
+          },
+          credentials: 'include',
+          body: JSON.stringify(datos),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          mostrarMensaje(data.errores ? data.errores[0].mensaje : data.error, true);
+          return;
+        }
+        mostrarMensaje(data.mensaje, false);
+        document.getElementById('form-cita').reset();
+        cargarCitas();
+      } catch {
+        mostrarMensaje('Error de red al guardar la cita.', true);
+      }
+    });
+
+    async function cargarCitas() {
+      try {
+        const res = await fetch(`${API_URL}/citas`, {
+          headers: { Authorization: `Bearer ${jwtToken}` },
+          credentials: 'include',
+        });
+        if (!res.ok) {
+          actualizarVista(null);
+          return;
+        }
+        const lista = await res.json();
+        const tbody = document.getElementById('tabla-citas');
+        if (lista.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" class="empty-msg">No hay citas registradas.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = lista.map(c => `
+          <tr>
+            <td>#${String(c.id).padStart(3, '0')}</td>
+            <td>${c.paciente}</td>
+            <td>${c.especialidad}</td>
+            <td>${c.fecha} (${c.hora})</td>
+            <td>${c.correo}<br><small>${c.telefono}</small></td>
+            <td>${c.motivo}</td>
+            <td><button class="btn-del" onclick="eliminarCita(${c.id})">Cancelar</button></td>
+          </tr>
+        `).join('');
+      } catch {
+        actualizarVista(null);
+      }
+    }
+
+    async function eliminarCita(id) {
+      const res = await fetch(`${API_URL}/citas/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${jwtToken}` },
+        credentials: 'include',
+      });
+      const data = await res.json();
+      mostrarMensaje(data.mensaje || data.error, !res.ok);
+      if (res.ok) cargarCitas();
+    }
+
+    // Verificar sesión + JWT activos al recargar la página
+    (async () => {
+      if (!jwtToken) return;
+      try {
+        const res = await fetch(`${API_URL}/auth/me`, {
+          headers: { Authorization: `Bearer ${jwtToken}` },
+          credentials: 'include',
+        });
+        if (res.ok) {
+          const data = await res.json();
+          actualizarVista(data.usuario);
+        } else {
+          jwtToken = '';
+          localStorage.removeItem('jwt_clinica');
+        }
+      } catch {}
+    })();
+  </script>
+</body>
+</html>
